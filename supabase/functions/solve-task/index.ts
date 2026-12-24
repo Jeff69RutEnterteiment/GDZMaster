@@ -14,8 +14,8 @@ Deno.serve(async (req) => {
     if (prompt.length > 12000) return json({ error: "Задание слишком длинное" }, 400);
     const apiKey = Deno.env.get("AI_API_KEY");
     if (!apiKey) return json({ error: "Не настроен AI_API_KEY" }, 500);
-    const base = (Deno.env.get("AI_BASE_URL") || "https://api.openai.com/v1").replace(/\/$/, "");
-    const response = await fetch(`${base}/chat/completions`, { method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ model: Deno.env.get("AI_MODEL") || "gpt-4o-mini", messages: [{ role: "system", content: "Ты GDZMaster — учебный помощник. Решай школьные задания кратко, правильно и понятно. Показывай основные шаги решения и итоговый ответ. Если условие неполное, попроси уточнение." }, { role: "user", content: prompt.trim() }], temperature: 0.3 }) });
+    const base = (Deno.env.get("AI_BASE_URL") || https://api.groq.com/openai/v1).replace(/\/$/, "");
+    const response = await fetch(`${base}/chat/completions`, { method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ model: Deno.env.get("AI_MODEL") || "llama-3.3-70b-versatile", messages: [{ role: "system", content: "Ты GDZMaster — учебный помощник. Решай школьные задания кратко, правильно и понятно. Показывай основные шаги решения и итоговый ответ. Если условие неполное, попроси уточнение." }, { role: "user", content: prompt.trim() }], temperature: 0.3 }) });
     const result = await response.json();
     if (!response.ok) return json({ error: result.error?.message || "Ошибка ИИ-провайдера" }, 502);
     const answer = result.choices?.[0]?.message?.content;
