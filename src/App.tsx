@@ -17,7 +17,26 @@ export default function App() {
   useEffect(() => { if (user) loadHistory(); else setHistory([]); }, [user]);
   async function loadHistory() { if (!supabase) return; const { data } = await supabase.from('solutions').select('id,prompt,answer,created_at').order('created_at', { ascending: false }).limit(20); setHistory(data ?? []); }
   async function auth(mode: 'signin'|'signup') { if (!supabase) return; setMessage(''); const result = mode === 'signup' ? await supabase.auth.signUp({ email, password }) : await supabase.auth.signInWithPassword({ email, password }); if (result.error) setMessage(result.error.message); else if (mode === 'signup' && !result.data.session) setMessage('Проверь почту и подтверди регистрацию.'); }
-  async function solve() { if (!supabase || !user) { setMessage('Сначала войди в аккаунт.'); return; } if (!prompt.trim()) return; setBusy(true); setMessage(''); setAnswer(''); try { const { data, error } = await supabase.functions.invoke('solve-task', { body: { prompt } }); if (error) throw error; if (data?.error) throw new Error(data.error); setAnswer(data.answer); await loadHistory(); } catch (e: any) { setMessage(e.message || 'Не удалось получить ответ.'); } finally { setBusy(false); } }
+  async function solve() {
+    if (!supabase || !user) { setMessage('Сначала войди в аккаунт.'); return; }
+    if (!prompt.trim()) return;
+    setBusy(true); setMessage(''); setAnswer('');
+    try {
+      const { data, error } = await supabase.functions.invoke('solve-task', { body: { prompt } });
+      if (error) {
+        const context = (error as any).context;
+        let detail = error.message;
+        if (context && typeof context.clone === 'function') {
+          try { const body = await context.clone().json(); detail = body.error || body.message || detail; }
+          catch { try { detail = (await context.clone().text()) || detail; } catch {} }
+        }
+        throw new Error(detail);
+      }
+      if (data?.error) throw new Error(data.error);
+      setAnswer(data.answer); await loadHistory();
+    } catch (e: any) { setMessage(e.message || 'Не удалось получить ответ.'); }
+    finally { setBusy(false); }
+  }
   return <div className="app"><header><a className="brand" href="#"><span className="logo">G</span> GDZMaster</a><div className="head-actions"><span className="tag">Учись с пониманием</span><button className="ghost" onClick={() => setDark(!dark)}>{dark ? '☀️ Светлая' : '🌙 Тёмная'}</button></div></header>
     <main><section className="hero"><div className="eyebrow">ТВОЙ УЧЕБНЫЙ ПОМОЩНИК</div><h1>Разберём задание<br/><em>вместе.</em></h1><p>Краткие решения, понятные объяснения и история твоих занятий — в одном месте.</p></section>
     {!supabase && <div className="notice">Подключи Supabase: добавь <b>VITE_SUPABASE_URL</b> и <b>VITE_SUPABASE_PUBLISHABLE_KEY</b> в настройки GitHub Actions Variables.</div>}
