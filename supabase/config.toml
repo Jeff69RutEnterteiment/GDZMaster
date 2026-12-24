@@ -1,0 +1,2 @@
+[functions.solve-task]
+verify_jwt = true
