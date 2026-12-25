@@ -1,4 +1,3 @@
-
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -25,20 +24,29 @@ Deno.serve(async (req) => {
       return json({ error: "Требуется авторизация" }, 401);
     }
 
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY")!,
-      { global: { headers: { Authorization: authHeader } } }
-    );
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const supabaseKey = Deno.env.get("SUPABASE_ANON_KEY");
 
-    const { data: { user }, error: authError } =
-      await supabase.auth.getUser();
+    if (!supabaseUrl || !supabaseKey) {
+      console.error("Supabase environment variables are missing");
+      return json({ error: "Ошибка конфигурации Supabase" }, 500);
+    }
+
+    const supabase = createClient(supabaseUrl, supabaseKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
 
     if (authError || !user) {
       return json({ error: "Не удалось подтвердить пользователя" }, 401);
     }
 
-    const { prompt } = await req.json();
+    const body = await req.json();
+    const prompt = body?.prompt;
 
     if (typeof prompt !== "string" || !prompt.trim()) {
       return json({ error: "Добавь текст задания" }, 400);
@@ -74,13 +82,14 @@ Deno.serve(async (req) => {
           {
             role: "system",
             content:
-              "Ты GDZMaster — учебный помощник. Решай школьные задания кратко, правильно и понятно. Показывай основные шаги решения и итоговый ответ. Если условие неполное, попроси уточнение.",
+              "Ты GDZMaster — учебный помощник по всем школьным предметам. Отвечай на русском языке, объясняй решение понятными шагами. Если пользователь указывает предмет, класс, номер упражнения или учебник (например: «математика, 6 класс, номер 4.300»), сначала используй встроенный поиск в интернете, чтобы найти точное условие. Сверяй автора, название учебника, класс, издание и номер. Не угадывай условие и не выдавай решение от другого учебника за нужное. Если нашлось несколько вариантов или не удалось надёжно определить учебник, попроси автора/издательство либо фото страницы. Если условие найдено, кратко перескажи его своими словами, затем реши пошагово и укажи источники с URL, если они доступны. Не копируй большие фрагменты учебников или готовых решебников. Если задание уже полностью дано пользователем, решай его напрямую; поиск используй, когда он действительно нужен.",
           },
           {
             role: "user",
             content: prompt.trim(),
           },
         ],
+        tools: [{ type: "browser_search" }],
         temperature: 0.3,
       }),
     });
@@ -98,6 +107,7 @@ Deno.serve(async (req) => {
     const answer = result.choices?.[0]?.message?.content;
 
     if (typeof answer !== "string") {
+      console.error("AI response did not contain text", result);
       return json({ error: "ИИ не вернул ответ" }, 502);
     }
 
@@ -115,7 +125,8 @@ Deno.serve(async (req) => {
 
     return json({ answer });
   } catch (error) {
-    console.error("Function error:", error);
-    return json({ error: "Внутренняя ошибка функции" }, 500);
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("Function error:", message);
+    return json({ error: message }, 500);
   }
 });
