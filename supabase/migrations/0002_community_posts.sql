@@ -29,5 +29,6 @@ create view public.community_posts_public
   select id, prompt, answer, created_at
   from public.community_posts;
 
+revoke select on public.community_posts from anon, authenticated;
 grant select on public.community_posts_public to anon, authenticated;
 grant insert, delete on public.community_posts to authenticated;
