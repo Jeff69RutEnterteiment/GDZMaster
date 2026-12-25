@@ -13,10 +13,10 @@ const supabase: SupabaseClient | null = url && key ? createClient(url, key) : nu
 
 function normalizeMathDelimiters(value: string) {
   return value
-    .replaceAll("\\[", "$$\n")
-    .replaceAll("\\]", "\n$$")
-    .replaceAll("\\(", "$")
-    .replaceAll("\\)", "$");
+    .split("\\[").join("$$\n")
+    .split("\\]").join("\n$$")
+    .split("\\(").join("$")
+    .split("\\)").join("$");
 }
 
 function FormattedAnswer({ content }: { content: string }) {
