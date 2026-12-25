@@ -92,7 +92,6 @@ Deno.serve(async (req) => {
       messages,
       temperature: 0.3,
       max_completion_tokens: 3000,
-      citation_options: "enabled",
     };
 
     if (wantsWebSearch) {
