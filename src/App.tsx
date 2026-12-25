@@ -12,11 +12,11 @@ const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 const supabase: SupabaseClient | null = url && key ? createClient(url, key) : null;
 
 function normalizeMathDelimiters(value: string) {
-  const displayMath = new RegExp(String.raw`\\\\\\[([\\s\\S]*?)\\\\\\]`, 'g');
-  const inlineMath = new RegExp(String.raw`\\\\\\((.*?)\\\\\\)`, 'g');
   return value
-    .replace(displayMath, (_match, formula: string) => `$$\\n${formula.trim()}\\n$$`)
-    .replace(inlineMath, (_match, formula: string) => `$${formula.trim()}$`);
+    .replaceAll("\\[", "$$\n")
+    .replaceAll("\\]", "\n$$")
+    .replaceAll("\\(", "$")
+    .replaceAll("\\)", "$");
 }
 
 function FormattedAnswer({ content }: { content: string }) {
