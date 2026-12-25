@@ -11,8 +11,14 @@ const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 const supabase: SupabaseClient | null = url && key ? createClient(url, key) : null;
 
+function normalizeMathDelimiters(value: string) {
+  return value
+    .replace(/\\\\\[([\\s\\S]*?)\\\\\]/g, (_match, formula: string) => `$$\\n${formula.trim()}\\n$$`)
+    .replace(/\\\\\((.*?)\\\\\)/g, (_match, formula: string) => `$${formula.trim()}$`);
+}
+
 function FormattedAnswer({ content }: { content: string }) {
-  return <ReactMarkdown remarkPlugins={[remarkMath, remarkGfm]} rehypePlugins={[rehypeKatex]}>{content}</ReactMarkdown>;
+  return <ReactMarkdown remarkPlugins={[remarkMath, remarkGfm]} rehypePlugins={[rehypeKatex]}>{normalizeMathDelimiters(content)}</ReactMarkdown>;
 }
 
 export default function App() {
