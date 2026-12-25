@@ -26,7 +26,7 @@ create policy "Authors can delete own community posts"
 create view public.community_posts_public
   with (security_barrier = true)
   as
-  select id, prompt, answer, created_at
+  select id, prompt, answer, created_at, (auth.uid() = user_id) as is_owner
   from public.community_posts;
 
 revoke select on public.community_posts from anon, authenticated;
